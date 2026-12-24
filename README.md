@@ -1,287 +1,113 @@
 # Bulut Tabanlı JPEG Görüntü Sıkıştırma ve Kalite Analiz Sistemi
 
-> Cloud-Based JPEG Image Compression and Quality Analysis System
+*Cloud-Based JPEG Image Compression and Quality Analysis System*
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![OpenCV](https://img.shields.io/badge/OpenCV-5.1-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)
-![NumPy](https://img.shields.io/badge/NumPy-2.5.5-013243?style=for-the-badge&logo=numpy&logoColor=white)
-![Status](https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge)
+JPEG kalite ayarı düşürüldüğünde dosya ne kadar küçülür ve görüntüdeki piksel değerleri ne kadar değişir? Bu çalışma, Kodak veri setindeki 24 görüntünün her birini dört kalite ayarında kodlayarak bu soruyu inceler.
 
-## 📌 Proje Hakkında
+**Proje durumu** — Yerel görüntü işleme ve istatistiksel analiz tamamlandı. Bulut API’si, HTTP istek süresi ölçümleri ve kullanıcı paneli planlama aşamasında.
 
-Bu proje, farklı JPEG sıkıştırma seviyelerinin görüntü kalitesi, dosya boyutu ve ağ üzerinden veri aktarım performansı üzerindeki etkilerini deneysel olarak incelemeyi amaçlamaktadır.
+## Bulgular
 
-Görüntüler farklı JPEG kalite parametrelerinde sıkıştırılarak orijinal görüntü ile karşılaştırılacak ve meydana gelen bilgi kayıpları sayısal görüntü işleme yöntemleriyle analiz edilecektir.
+**Q95**, denenen dört ayar içinde 24 görüntünün tamamında 35 dB PSNR eşiğini karşılayan tek ayar oldu. **Q75** ile ortalama JPEG boyutu Q95’e göre yaklaşık %59,68 azaldı. Aynı eşiği karşılayan görüntü sayısı 24’ten 11’e düştü.
 
-Projenin ilerleyen aşamalarında sıkıştırılmış görüntülerin bulut ortamında çalışan bir API'ye gönderilmesi, HTTP istek sürelerinin ölçülmesi ve deneysel sonuçların interaktif bir panel üzerinden sunulması hedeflenmektedir.
+| Ayar | Ortalama JPEG (KiB) | Ortalama MSE | PSNR (dB), ortalama ± SS | PNG’ye göre ortalama boyut azalması | PSNR ≥ 35 dB |
+|---|---:|---:|---:|---:|---:|
+| Q95 | 162,81 | 5,942 | 40,560 ± 1,217 | %74,27 | 24/24 |
+| Q75 | 65,64 | 25,120 | 34,522 ± 1,854 | %89,70 | 11/24 |
+| Q50 | 43,47 | 44,020 | 32,174 ± 2,035 | %93,18 | 1/24 |
+| Q25 | 28,21 | 74,529 | 29,893 ± 2,033 | %95,57 | 0/24 |
 
-Bu çalışma, Fırat Üniversitesi Yazılım Mühendisliği Bölümü Sayısal Görüntü İşleme dersi kapsamında geliştirilmektedir.
+Her satır 24 görüntünün sonuçlarını özetler. SS, görüntüler arasındaki örnek standart sapmadır. 1 KiB = 1.024 bayt. Boyut azalması, her görüntünün kendi PNG dosyasına göre ayrı ayrı hesaplanıp ortalanır.
 
-## 🎯 Projenin Amacı
+35 dB, bu çalışmada seçilen örnek bir karşılaştırma eşiğidir. Algılanan kalite görüntü içeriğine ve kullanım amacına göre değişir. Kodak 23, Q50’de 35,0753 dB ile eşiği geçen tek görüntüdür. Bu örnek, tek bir fotoğraftan hareketle bütün veri seti için ayar seçmenin sınırlılığını gösterir.
 
-- JPEG kalite parametresinin dosya boyutuna etkisini incelemek.
-- Sıkıştırma kaynaklı görüntü bozulmalarını ölçmek.
-- Piksel seviyesindeki bilgi kayıplarını görselleştirmek.
-- Görüntü kalitesi ile dosya boyutu arasındaki ilişkiyi analiz etmek.
-- Dosya boyutunun HTTP istek süresine etkisini araştırmak.
-- Görüntü işleme, ağ iletişimi ve bulut bilişim teknolojilerini bir araya getirmek.
+## Deney tasarımı
 
-## 🔬 Araştırma Sorusu
-
-Görüntü kalitesini kabul edilebilir seviyede korurken dosya boyutunu ve ağ üzerinden veri aktarım süresini azaltmak için hangi JPEG kalite parametreleri daha uygun sonuçlar vermektedir?
-
-## 🏗️ Hedef Sistem Mimarisi
-
-```mermaid
-flowchart TD
-    A[Referans Görüntü] --> B[JPEG Sıkıştırma]
-    B --> C[Q95]
-    B --> D[Q75]
-    B --> E[Q50]
-    B --> F[Q25]
-    C --> G[Görüntü Kalite Analizi]
-    D --> G
-    E --> G
-    F --> G
-    A --> G
-    G --> H[MSE ve PSNR]
-    G --> I[Piksel Fark Haritası]
-    G --> J[Dosya Boyutu Analizi]
-    B --> K[HTTP İstemcisi]
-    K --> L[Cloud API]
-    L --> M[HTTP İstek Süresi Ölçümü]
-    H --> N[Dashboard]
-    I --> N
-    J --> N
-    M --> N
-```
-
-> Bu mimari projenin hedeflenen nihai yapısını göstermektedir. Geliştirme süreci devam etmektedir.
-
-## 🛠️ Teknolojiler
-
-### Mevcut Teknolojiler
-
-| Teknoloji | Sürüm | Kullanım Amacı |
-|---|---|---|
-| Python | 3.12.7 | Yazılım geliştirme |
-| OpenCV | 5.1.0 | Görüntü işleme ve JPEG sıkıştırma |
-| NumPy | 2.5.5 | Sayısal hesaplamalar |
-| CSV | Python Standard Library | Deneysel verilerin kaydedilmesi |
-| Git | - | Sürüm kontrolü |
-| GitHub | - | Kaynak kod yönetimi |
-
-### Planlanan Teknolojiler
-
-| Teknoloji | Kullanım Amacı |
-|---|---|
-| FastAPI | REST API geliştirme |
-| Requests | HTTP isteklerinin gerçekleştirilmesi |
-| Docker | Konteynerleştirme |
-| Google Cloud Run | Önerilen bulut platformu |
-| Streamlit | Önerilen kullanıcı arayüzü |
-| Plotly | İnteraktif veri görselleştirme |
-
-## 🧪 Deneysel Yöntem
-
-Referans görüntüler, çözünürlükleri sabit tutularak farklı JPEG kalite parametrelerinde sıkıştırılacaktır.
-
-Her sıkıştırma işlemi doğrudan orijinal referans görüntü üzerinden gerçekleştirilecektir. Böylece ardışık sıkıştırma işlemlerinden kaynaklanabilecek ek bilgi kayıplarının önlenmesi amaçlanmaktadır.
-
-### JPEG Kalite Parametreleri
-
-| Kalite Parametresi | Seviye |
-|---|---|
-| Q95 | Yüksek kalite |
-| Q75 | Orta-yüksek kalite |
-| Q50 | Orta kalite |
-| Q25 | Düşük kalite |
-
-JPEG kalite parametreleri, korunan görüntü bilgisinin yüzdesini ifade etmemektedir. Gerçek görüntü kalitesi sayısal metriklerle değerlendirilecektir.
-
-## 📊 Değerlendirme Metrikleri
-
-### 1. Mean Squared Error (MSE)
-
-Orijinal ve sıkıştırılmış görüntüler arasındaki ortalama karesel hata değerini ifade eder.
+- Her PNG, özgün çözünürlüğü korunarak Q95, Q75, Q50 ve Q25 ayarlarında ayrı ayrı JPEG’e kodlanır. Toplam 96 görüntü ve kalite eşleşmesi elde edilir.
+- OpenCV ile yeniden çözülen JPEG’in pikselleri, referansın aynı konumdaki üç renk kanalıyla karşılaştırılır. Çıkarma öncesinde değerler float64 türüne dönüştürülür.
+- **MSE** tüm renk bileşenlerindeki farkların karelerinin ortalamasıdır. Düşük değer daha az piksel hatası gösterir.
+- **PSNR** her görüntü için ayrı hesaplanır. 8 bitlik kanallar için formül aşağıdadır. MSE sıfırsa PSNR sonsuz kabul edilir.
 
 $$
-MSE = \frac{1}{N}\sum_{i=1}^{N}(I_i-K_i)^2
+\mathrm{PSNR}=10\log_{10}\left(\frac{255^2}{\mathrm{MSE}}\right)
 $$
 
-Düşük MSE değerleri, piksel seviyesinde daha az hata olduğunu gösterir.
+- **Fark haritası** her renk kanalındaki mutlak piksel farkını gösterir. Kodak 23 için hazırlanan ×5 görsellerinde değerler 255 ile sınırlandırılır. Bu güçlendirme ölçümleri etkilemez.
+- **PNG/JPEG oranı** referans PNG dosyasının bayt cinsinden boyutunun JPEG boyutuna bölümüdür. Karşılaştırmanın başlangıç noktası diskteki PNG dosyasıdır.
 
-### 2. Peak Signal-to-Noise Ratio (PSNR)
+## Windows CMD ile çalıştırma
 
-Orijinal görüntü ile sıkıştırılmış görüntü arasındaki benzerliği, piksel hatasına dayalı olarak desibel cinsinden değerlendirir.
+Deney ortamı Python 3.12.7, OpenCV 5.1.0, NumPy 2.5.5 ve Matplotlib 3.11.2 içerir. Pillow, arşivdeki görüntüleri kontrol etmek ve karşılaştırma görselini oluşturmak için kullanılır.
 
-$$
-PSNR = 10\log_{10}\left(\frac{255^2}{MSE}\right)
-$$
+### 1. Yeni kurulum
 
-Yüksek PSNR değerleri genellikle daha düşük piksel hatasına işaret eder.
+Mevcut bir yerel kopyanız varsa proje klasöründe sanal ortamı etkinleştirerek devam edin. İlk kurulum için Git ve Python 3.12 gerekir.
 
-### 3. Pixel Difference Map
-
-Sıkıştırma sonucunda oluşan piksel farklılıklarının görüntü üzerindeki dağılımını görselleştirir.
-
-$$
-D(x,y)=|I(x,y)-K(x,y)|
-$$
-
-### 4. Compression Ratio
-
-Referans dosya boyutunun sıkıştırılmış dosya boyutuna oranını ifade eder.
-
-$$
-CR=\frac{S_{reference}}{S_{JPEG}}
-$$
-
-### 5. File Size Reduction
-
-Referans dosyaya göre elde edilen yüzdesel dosya boyutu azalmasını ifade eder.
-
-$$
-Reduction=\left(1-\frac{S_{JPEG}}{S_{reference}}\right)\times100
-$$
-
-### 6. HTTP Request Duration
-
-HTTP isteğinin başlatılması ile sunucu yanıtının alınması arasında geçen süreyi ifade eder.
-
-$$
-T=T_{end}-T_{start}
-$$
-
-Bu ölçüm, ağ gecikmesi ve sunucu işlem süresi gibi faktörleri de içerebilir.
-
-## 📂 Proje Yapısı
-
-| Dosya veya Klasör | Açıklama |
-|---|---|
-| `jpeg_deneyi.py` | Temel JPEG sıkıştırma deneyi |
-| `requirements.txt` | Python bağımlılıkları |
-| `data/reference/` | Yerel referans görüntüler |
-| `results/` | Deneysel çıktıların saklandığı dizin |
-| `.gitignore` | Git hariç tutma kuralları |
-| `README.md` | Proje dokümantasyonu |
-
-## 🚀 Kurulum ve Çalıştırma
-
-### 1. Projeyi klonlama
-
-```bash
+```cmd
 git clone https://github.com/hilalariboga34/bulut-tabanli-jpeg-goruntu-sikistirma-ve-kalite-analiz-sistemi.git
 cd bulut-tabanli-jpeg-goruntu-sikistirma-ve-kalite-analiz-sistemi
-```
-
-### 2. Python sanal ortamını oluşturma
-
-Windows CMD:
-
-```cmd
 py -3.12 -m venv .venv
 .venv\Scripts\activate.bat
-```
-
-### 3. Bağımlılıkları yükleme
-
-```cmd
 python -m pip install -r requirements.txt
+if not exist data\reference mkdir data\reference
 ```
 
-### 4. Referans görüntüyü hazırlama
+### 2. Referans görüntü ve veri seti
+
+İlk çalıştırmada [Kodak 23 sayfasındaki](https://r0k.us/graphics/kodak/kodim23.html) PNG görüntüsünü özgün haliyle `data\reference\referans.png` olarak kaydedin. Bu dosya, arşivden alınan 23. görüntünün piksellerini doğrulamak için gereklidir. Dosya zaten mevcutsa koruyun.
 
 ```cmd
-mkdir data\reference
+python kodak_hazirla.py
 ```
 
-Referans görüntü aşağıdaki konuma yerleştirilmelidir.
+Hazırlık betiği Windows curl.exe ile [alternatif Kodak arşivini](https://github.com/MohamedBakrAli/Kodak-Lossless-True-Color-Image-Suite) indirir. 24 PNG’nin okunabilirliğini ve çözünürlüğünü kontrol eder. Kodak 23’ü yerel referansla piksel düzeyinde karşılaştırır. Doğrulanan dosyaları `data/reference/kodak/` klasörüne yazar.
 
-```text
-data/reference/referans.png
-```
-
-### 5. JPEG deneyini çalıştırma
+### 3. Kodak 23 üzerinde tek görüntü deneyi
 
 ```cmd
 python jpeg_deneyi.py
+python kalite_analizi.py
+python grafikler.py
+python gorsel_karsilastirma.py
 ```
 
-Başarılı bir çalıştırma sonucunda aşağıdaki dosyaların oluşturulması beklenmektedir.
+Bu sıra, önce dört JPEG dosyasını, ardından kalite ölçümlerini, grafikleri ve fark haritalarını oluşturur.
 
-| Çıktı | Açıklama |
+### 4. Tüm veri seti ve doğrulama
+
+```cmd
+python kodak_deneyi.py
+python kodak_grafikleri.py
+```
+
+Toplu deney JPEG verisini bellekte üretir. Grafik betiği 96 benzersiz eşleşmeyi, MSE ile PSNR arasındaki matematiksel tutarlılığı ve boyut, MSE, PSNR özetlerini kontrol eder. Her ayarda 35 dB eşiğine ulaşan görüntü sayısını terminale yazdırır.
+
+## Yerel çıktılar
+
+| Dosya veya klasör | İçerik |
 |---|---|
-| `referans_q95.jpg` | Q95 JPEG görüntüsü |
-| `referans_q75.jpg` | Q75 JPEG görüntüsü |
-| `referans_q50.jpg` | Q50 JPEG görüntüsü |
-| `referans_q25.jpg` | Q25 JPEG görüntüsü |
-| `boyutlar.csv` | Dosya boyutu ölçümleri |
+| `results/boyutlar.csv` | Kodak 23 JPEG boyutları ve çözünürlükleri |
+| `results/kalite_analizi.csv` | Kodak 23 için hata, kalite ve boyut ölçümleri |
+| `results/fark_haritalari/` | Dört mutlak fark haritası ve dört ×5 görseli |
+| `results/JPEG_Kalite_Karsilastirmasi.png` | Kodak 23 kalite grafikleri |
+| `results/JPEG_Fark_Karsilastirmasi.png` | JPEG ve fark haritalarının görsel karşılaştırması |
+| `results/kodak24/olcumler.csv` | 96 ayrı ölçüm |
+| `results/kodak24/ozet.csv` | Kalite seviyelerine göre ortalama ve örnek standart sapma |
+| `results/kodak24/Kodak24_Kalite_Analizi.png` | Veri seti grafikleri ve PSNR hata çubukları |
 
-Referans görüntüler ve deney çıktıları yerel ortamda tutulmaktadır.
+Referans görüntüler, deney çıktıları, sanal ortam ve yerel kimlik bilgileri Git dışında tutulur.
 
-## 📈 Deneysel Sonuçlar
+## Planlanan ağ ve bulut deneyleri
 
-Deneysel çalışmalar henüz tamamlanmamıştır.
+1. FastAPI ile JPEG kabul eden bir uç nokta oluşturmak ve yerel ortamda test etmek.
+2. Uygulamayı konteyner olarak paketleyip uzak sunucuya dağıtmak.
+3. Aynı görüntüleri farklı JPEG ayarlarında göndererek HTTP istek sürelerini tekrarlı ölçmek.
+4. Görüntü kalitesi, dosya boyutu ve süre sonuçlarını bir panelde karşılaştırmak.
 
-Geliştirme sürecinde elde edilecek gerçek ölçümler, karşılaştırmalı tablolar, grafikler ve görüntü fark haritaları bu bölümde paylaşılacaktır.
+HTTP istek süresi, gönderim başlangıcından yanıtın alınmasına kadar geçen süreyi kapsayacak. Mevcut dosya boyutu ölçümleri ağ hızını veya gecikmeyi ölçmez.
 
-## 🗺️ Development Roadmap
+## Veri kaynağı ve geliştirici
 
-### Phase 1 — Project Initialization
+[Kodak Lossless True Color Image Suite](https://r0k.us/graphics/kodak/) · [Kullanılan GitHub arşivi](https://github.com/MohamedBakrAli/Kodak-Lossless-True-Color-Image-Suite)
 
-- [x] Python geliştirme ortamının hazırlanması
-- [x] Sanal ortamın oluşturulması
-- [x] OpenCV ve NumPy kurulumu
-- [x] Git sürüm kontrolünün yapılandırılması
-- [x] Temel proje yapısının oluşturulması
-
-### Phase 2 — Image Processing
-
-- [x] Temel JPEG sıkıştırma kodunun yazılması
-- [x] CSV kayıt kodunun oluşturulması
-- [ ] Referans görüntülerle deneylerin doğrulanması
-- [ ] MSE hesaplaması
-- [ ] PSNR hesaplaması
-- [ ] Piksel fark haritalarının oluşturulması
-- [ ] Sıkıştırma oranı analizi
-- [ ] Çoklu görüntü deneyleri
-
-### Phase 3 — Backend and Cloud
-
-- [ ] REST API geliştirme
-- [ ] HTTP istemcisi geliştirme
-- [ ] Docker entegrasyonu
-- [ ] Cloud deployment
-- [ ] HTTP performans testleri
-
-### Phase 4 — Visualization and Evaluation
-
-- [ ] Dashboard geliştirme
-- [ ] İnteraktif grafiklerin hazırlanması
-- [ ] Karşılaştırmalı performans analizi
-- [ ] Yazılım testleri
-- [ ] Akademik raporun hazırlanması
-
-## 🎓 Akademik Kapsam
-
-- Digital Image Processing
-- Image Compression
-- Image Quality Assessment
-- Computer Networks
-- Cloud Computing
-- Performance Analysis
-- Data Visualization
-
-## 👩‍💻 Geliştirici
-
-**Hilal Gül Arıboğa**
-
-Software Engineering Student
-Fırat University
-
-[![GitHub](https://img.shields.io/badge/GitHub-hilalariboga34-181717?style=for-the-badge&logo=github)](https://github.com/hilalariboga34)
-
----
-
-*This project is currently under active development.*
+**[Hilal Gül Arıboğa](https://github.com/hilalariboga34)** · Fırat Üniversitesi, Yazılım Mühendisliği · Sayısal Görüntü İşleme
