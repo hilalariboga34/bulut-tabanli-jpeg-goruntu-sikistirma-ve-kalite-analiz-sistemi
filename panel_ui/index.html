@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17283a">
+  <title>JPEG Kalite Analizi</title>
+  <link rel="stylesheet" href="/panel-static/panel.css">
+  <script src="/panel-static/panel.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <span class="brand">Görüntü İşleme</span>
+      <span class="environment">Yerel deney</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">JPEG kalite analizi</h1>
+      <p>Dört JPEG kalite ayarında görüntü hatasını, dosya boyutunu ve HTTP süresini karşılaştır.</p>
+    </section>
+
+    <section class="source card" aria-labelledby="source-title">
+      <div>
+        <h2 id="source-title">Referans görüntü</h2>
+        <p>PNG veya JPEG · En fazla 10 MiB ve 4 megapiksel</p>
+      </div>
+      <form id="analysis-form">
+        <input id="source-file" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" aria-label="Referans görüntü dosyası">
+        <div class="source-actions">
+          <button id="analyze" class="primary" type="submit" disabled>Analiz et</button>
+          <button id="demo" class="secondary" type="button">Kodak örneğini kullan</button>
+        </div>
+      </form>
+    </section>
+    <p class="status" id="status" role="status"></p>
+
+    <div id="results" hidden>
+      <section class="card comparison" aria-labelledby="comparison-title">
+        <div class="section-head">
+          <div>
+            <h2 id="comparison-title">Kalite karşılaştırması</h2>
+            <p id="metadata"></p>
+          </div>
+          <button id="http-test" class="primary" type="button">HTTP testini başlat</button>
+        </div>
+        <div class="table-scroll" tabindex="0" aria-label="Kalite ölçümleri">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">JPEG ayarı</th>
+                <th scope="col">Boyut (KiB)</th>
+                <th scope="col">MSE</th>
+                <th scope="col">PSNR (dB)</th>
+                <th scope="col">Medyan HTTP (ms)</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="hint">Bir kalite ayarı seçerek JPEG çıktısını ve fark haritasını incele.</p>
+        <p class="status" id="http-status" role="status"></p>
+      </section>
+
+      <section class="card images" aria-labelledby="image-title">
+        <div class="section-head">
+          <h2 id="image-title">Görüntü karşılaştırması</h2>
+          <span class="selection" id="selected-quality"></span>
+        </div>
+        <div class="preview-grid">
+          <figure>
+            <img id="reference-image" alt="Referans görüntü">
+            <figcaption>Referans</figcaption>
+          </figure>
+          <figure>
+            <img id="jpeg-image" alt="Seçili ayarda sıkıştırılmış JPEG">
+            <figcaption>JPEG çıktısı</figcaption>
+          </figure>
+          <figure>
+            <img id="difference-image" alt="Ortalama mutlak piksel farkı haritası">
+            <figcaption>Mutlak fark haritası</figcaption>
+            <div class="scale" aria-hidden="true"></div>
+            <div class="scale-labels"><span>0</span><span id="scale-max"></span></div>
+          </figure>
+        </div>
+      </section>
+
+      <div class="plot-grid">
+        <figure class="card plot">
+          <figcaption>Kalite ayarı ve dosya boyutu</figcaption>
+          <canvas id="size-chart" role="img" aria-label="JPEG kalite ayarına göre dosya boyutu grafiği. Veriler kalite tablosunda da bulunur."></canvas>
+        </figure>
+        <figure class="card plot">
+          <figcaption>Kalite ayarı ve PSNR</figcaption>
+          <canvas id="psnr-chart" role="img" aria-label="JPEG kalite ayarına göre PSNR grafiği. Veriler kalite tablosunda da bulunur."></canvas>
+          <p id="psnr-note" class="hint" hidden>PSNR değeri ∞ olan ayarlar tabloda gösterilir.</p>
+        </figure>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
