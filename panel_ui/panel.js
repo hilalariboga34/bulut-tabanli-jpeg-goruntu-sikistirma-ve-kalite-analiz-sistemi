@@ -6,6 +6,9 @@ const resultPanel = byId("results");
 const analyzeButton = byId("analyze");
 const httpButton = byId("http-test");
 const demoButton = byId("demo");
+const targetForm = byId("target-form");
+const targetSize = byId("target-size");
+const downloadJpeg = byId("download-jpeg");
 const sizeChart = byId("size-chart");
 const psnrChart = byId("psnr-chart");
 const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 });
@@ -55,6 +58,7 @@ async function readJson(response) {
 
 function renderResults(data, name) {
   activeAnalysis = data;
+  const downloadName = name.replace(/\.[^.]+$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "-") || "gorsel";
   byId("reference-image").src = imageUrl(imageBlob(data.reference_base64, "image/png"));
   byId("metadata").textContent =
     `${name} · ${data.width} × ${data.height} piksel · ${decimal.format(data.input_bytes / 1024)} KiB`;
@@ -71,6 +75,8 @@ function renderResults(data, name) {
     byId("selected-quality").textContent = `Q${item.quality}`;
     byId("jpeg-image").src = item.jpegUrl;
     byId("difference-image").src = item.differenceUrl;
+    downloadJpeg.href = item.jpegUrl;
+    downloadJpeg.download = `${downloadName}-q${item.quality}.jpg`;
   };
 
   for (const item of data.results) {
@@ -96,6 +102,7 @@ function renderResults(data, name) {
   }
 
   selectQuality(data.results[0]);
+  status("target-status", "");
   byId("psnr-note").hidden = data.results.every((item) => item.psnr_db !== null);
   resultPanel.hidden = false;
   drawCharts();
@@ -135,6 +142,39 @@ demoButton.addEventListener("click", () => analyze(async () => {
   if (!response.ok) await readJson(response);
   return response.blob();
 }, "kodim23.png"));
+
+targetSize.addEventListener("input", () => status("target-status", ""));
+
+targetForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!activeAnalysis) return;
+
+  const value = targetSize.value.trim();
+  const limit = Number(value.replace(",", ".")) * 1024;
+  if (!/^\d+(?:[.,]\d+)?$/.test(value) || !Number.isFinite(limit) || limit <= 0) {
+    status("target-status", "Sıfırdan büyük bir boyut gir. Örnek 18 veya 18,5 KiB.", true);
+    return;
+  }
+
+  const { results } = activeAnalysis;
+  const psnr = (item) => item.psnr_db ?? Infinity;
+  const [recommended] = results
+    .filter((item) => item.jpeg_bytes <= limit)
+    .sort((first, second) => psnr(second) - psnr(first) || first.jpeg_bytes - second.jpeg_bytes);
+
+  if (!recommended) {
+    const smallest = Math.min(...results.map((item) => item.jpeg_bytes));
+    status("target-status",
+      `Denenen ayarların hiçbiri hedefe uymadı. En küçük çıktı ${decimal.format(smallest / 1024)} KiB.`,
+      true);
+    return;
+  }
+
+  recommended.button.click();
+  const score = recommended.psnr_db === null ? "∞ dB" : `${decimal.format(recommended.psnr_db)} dB`;
+  status("target-status",
+    `Öneri Q${recommended.quality} · ${decimal.format(recommended.jpeg_bytes / 1024)} KiB · ${score}. Hedefe uyan ayarlar içinde en yüksek PSNR.`);
+});
 
 async function measure(jpeg) {
   const start = performance.now();
@@ -201,13 +241,13 @@ function drawPlot(canvas, unit, values, label, color) {
   const x = (index) => xStart + (xEnd - xStart) * ((index + 0.5) / values.length);
   const y = (value) => yBottom - (yBottom - yTop) * value / yMax;
 
-  context.fillStyle = "#496074";
+  context.fillStyle = "#52443c";
   context.textAlign = "left";
   context.fillText(unit, xStart, 14);
   for (let step = 0; step <= 4; step++) {
     const tick = step * yMax / 4;
     context.beginPath();
-    context.strokeStyle = "#dce6eb";
+    context.strokeStyle = "#e4d1c0";
     context.moveTo(xStart, y(tick));
     context.lineTo(xEnd, y(tick));
     context.stroke();
@@ -228,7 +268,7 @@ function drawCharts() {
   if (!activeAnalysis) return;
   const ordered = activeAnalysis.results.slice().reverse();
   const labels = ordered.map((item) => `Q${item.quality}`);
-  drawPlot(sizeChart, "KiB", ordered.map((item) => item.jpeg_bytes / 1024), labels, "#08736b");
-  drawPlot(psnrChart, "dB", ordered.map((item) => item.psnr_db), labels, "#4b6389");
+  drawPlot(sizeChart, "KiB", ordered.map((item) => item.jpeg_bytes / 1024), labels, "#68151e");
+  drawPlot(psnrChart, "dB", ordered.map((item) => item.psnr_db), labels, "#0f3d3a");
 }
 new ResizeObserver(drawCharts).observe(sizeChart);

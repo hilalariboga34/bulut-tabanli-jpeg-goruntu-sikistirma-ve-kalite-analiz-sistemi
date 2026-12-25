@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17283a">
+  <meta name="theme-color" content="#0f3d3a">
   <title>JPEG Kalite Analizi</title>
   <link rel="stylesheet" href="/panel-static/panel.css">
   <script src="/panel-static/panel.js" defer></script>
@@ -38,6 +38,18 @@
     <p class="status" id="status" role="status"></p>
 
     <div id="results" hidden>
+      <section class="card target-card" aria-labelledby="target-title">
+        <h2 id="target-title">Hedef dosya boyutu</h2>
+        <form id="target-form" class="target-form">
+          <div class="target-field">
+            <label for="target-size">En fazla kaç KiB?</label>
+            <input id="target-size" type="text" inputmode="decimal" required>
+          </div>
+          <button class="primary" type="submit">Kalite öner</button>
+        </form>
+        <p id="target-status" class="status" role="status"></p>
+      </section>
+
       <section class="card comparison" aria-labelledby="comparison-title">
         <div class="section-head">
           <div>
@@ -67,7 +79,10 @@
       <section class="card images" aria-labelledby="image-title">
         <div class="section-head">
           <h2 id="image-title">Görüntü karşılaştırması</h2>
-          <span class="selection" id="selected-quality"></span>
+          <div class="image-actions">
+            <span class="selection" id="selected-quality"></span>
+            <a id="download-jpeg" class="download secondary" download>JPEG indir</a>
+          </div>
         </div>
         <div class="preview-grid">
           <figure>
