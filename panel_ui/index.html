@@ -12,9 +12,10 @@
   <header class="top">
     <div class="wrap top-inner">
       <span class="brand">Görüntü İşleme</span>
-      <span class="environment">Yerel deney</span>
+      <span class="environment">JPEG ve HTTP analizi</span>
     </div>
   </header>
+
   <main class="wrap">
     <section class="intro" aria-labelledby="title">
       <h1 id="title">JPEG kalite analizi</h1>
@@ -30,7 +31,7 @@
         <input id="source-file" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" aria-label="Referans görüntü dosyası">
         <div class="source-actions">
           <button id="analyze" class="primary" type="submit" disabled>Analiz et</button>
-          <button id="demo" class="secondary" type="button">Kodak örneğini kullan</button>
+          <button id="demo" class="secondary" type="button" {{KODAK_HIDDEN}}>Kodak örneğini kullan</button>
         </div>
       </form>
     </section>

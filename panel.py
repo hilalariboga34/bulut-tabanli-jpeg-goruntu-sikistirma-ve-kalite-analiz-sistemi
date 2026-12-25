@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from fastapi import HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
@@ -25,7 +25,9 @@ app.mount("/panel-static", StaticFiles(directory=UI), name="panel-static")
 
 @app.get("/", include_in_schema=False)
 def dashboard():
-    return FileResponse(UI / "index.html")
+    page = (UI / "index.html").read_text(encoding="utf-8")
+    hidden = "" if DEMO.is_file() else "hidden"
+    return HTMLResponse(page.replace("{{KODAK_HIDDEN}}", hidden))
 
 
 @app.get("/api/panel-demo", include_in_schema=False)
@@ -57,6 +59,7 @@ def analyze_image(raw: bytearray) -> dict:
 
     if reference is None:
         raise HTTPException(400, "Görüntü okunamadı.")
+
     height, width = reference.shape[:2]
     if height * width > MAX_PIXELS:
         raise HTTPException(413, "Görüntü en fazla 4 megapiksel olabilir.")
@@ -76,9 +79,11 @@ def analyze_image(raw: bytearray) -> dict:
         mse = float(np.mean(difference ** 2))
         psnr = float(10 * np.log10(255 ** 2 / mse)) if mse else None
         pixel_error = np.abs(difference).mean(axis=2)
-        grayscale = np.rint(np.clip(pixel_error, 0, DIFFERENCE_LIMIT)
-                            * (255 / DIFFERENCE_LIMIT)).astype(np.uint8)
+        grayscale = np.rint(
+            np.clip(pixel_error, 0, DIFFERENCE_LIMIT) * (255 / DIFFERENCE_LIMIT)
+        ).astype(np.uint8)
         difference_png = encode(".png", grayscale, png_options)
+
         results.append({
             "quality": quality,
             "jpeg_bytes": int(compressed.nbytes),
@@ -105,4 +110,5 @@ async def analyze(request: Request):
         if len(raw) + len(chunk) > MAX_BYTES:
             raise HTTPException(413, "Dosya en fazla 10 MiB olabilir.")
         raw.extend(chunk)
+
     return await run_in_threadpool(analyze_image, raw)
