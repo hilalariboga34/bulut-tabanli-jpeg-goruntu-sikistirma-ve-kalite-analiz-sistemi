@@ -1,6 +1,19 @@
 # Bulut Tabanlı JPEG Görüntü Sıkıştırma ve Kalite Analiz Sistemi
 
 *Cloud-Based JPEG Image Compression and Quality Analysis System*
+## Canlı Demo
+
+[JPEG Analiz Panelini Aç](https://jpeg-analysis-1005273320139.europe-west1.run.app/)
+
+Bir PNG veya JPEG yükleyin ve **Analiz et** düğmesine basın.
+Panel, 95, 75, 50 ve 25 JPEG kalite ayarı için dosya boyutunu,
+MSE ve PSNR değerlerini, sıkıştırılmış görüntüyü ve fark haritasını gösterir.
+
+**HTTP testini başlat** düğmesi her kalite ayarı için beş HTTP isteği
+gönderir ve ölçülen sürelerin medyanını gösterir.
+
+Uygulama Docker ile paketlenmiş ve Google Cloud Run üzerinde yayımlanmıştır.
+Canlı demoyu denemek için kendi görselinizi yükleyebilirsiniz.
 
 JPEG kalite ayarı düşürüldüğünde dosya ne kadar küçülür ve görüntüdeki piksel değerleri ne kadar değişir? Bu çalışma, Kodak veri setindeki 24 görüntünün her birini dört kalite ayarında kodlayarak bu soruyu inceler.
 
